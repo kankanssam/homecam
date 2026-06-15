@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>홈캠 보안 지킴이</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans KR',sans-serif;background:#f0f2f5;min-height:100vh;}
+
+/* TOP BAR */
+.topbar{
+  background:#1a1a2e;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;height:44px;font-size:12px;letter-spacing:1.5px;font-weight:600;
+}
+.topbar-btns{display:flex;gap:8px;}
+.topbar-btn{
+  padding:6px 14px;border-radius:6px;border:none;
+  font-size:12px;font-weight:600;font-family:'Noto Sans KR',sans-serif;
+  cursor:pointer;display:flex;align-items:center;gap:5px;
+}
+.tb-reset{background:#444;color:#fff;}
+.tb-full{background:#3b82f6;color:#fff;}
+
+/* HEADER */
+.header{
+  background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 50%,#60a5fa 100%);
+  color:#fff;text-align:center;padding:36px 20px 32px;
+}
+.header h1{font-size:clamp(24px,5vw,38px);font-weight:900;letter-spacing:-0.5px;margin-bottom:8px;}
+.header p{font-size:15px;opacity:0.88;font-weight:400;}
+
+/* MAIN */
+.main{max-width:780px;margin:0 auto;padding:28px 16px 60px;}
+
+/* TAB */
+.tab-container{background:#fff;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,0.08);overflow:hidden;}
+.tab-header{display:flex;border-bottom:1px solid #e5e7eb;}
+.tab-btn{
+  flex:1;padding:18px 12px;border:none;background:transparent;
+  font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:600;
+  color:#9ca3af;cursor:pointer;position:relative;transition:color 0.2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.tab-btn.active{color:#1d4ed8;}
+.tab-btn.active::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:#1d4ed8;border-radius:3px 3px 0 0;
+}
+.tab-content{display:none;padding:28px 24px 32px;}
+.tab-content.active{display:block;}
+
+/* SECTION TITLE */
+.sec-title{text-align:center;margin-bottom:6px;}
+.sec-title h2{font-size:20px;font-weight:700;color:#111827;}
+.sec-title p{font-size:14px;color:#6b7280;margin-top:6px;line-height:1.6;}
+
+/* PROGRESS */
+.progress-wrap{margin:20px 0 18px;}
+.progress-label{font-size:13px;color:#374151;margin-bottom:8px;font-weight:500;}
+.progress-bar{height:10px;background:#e5e7eb;border-radius:10px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#1d4ed8,#60a5fa);border-radius:10px;transition:width 0.4s;}
+
+/* SCENARIO CARD */
+.scenario-card{
+  background:#eef2ff;border-radius:14px;
+  padding:28px 24px;text-align:center;margin-bottom:24px;
+  border:1.5px solid #c7d2fe;min-height:120px;
+  display:flex;align-items:center;justify-content:center;
+}
+.scenario-card p{font-size:18px;font-weight:700;color:#1e293b;line-height:1.6;}
+
+/* BIG BUTTONS */
+.big-btn-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.big-btn{
+  padding:20px 12px;border:none;border-radius:14px;
+  font-family:'Noto Sans KR',sans-serif;font-size:17px;font-weight:700;
+  cursor:pointer;transition:transform 0.1s,opacity 0.2s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.big-btn:active{transform:scale(0.97);}
+.btn-safe{background:#22c55e;color:#fff;}
+.btn-danger{background:#ef4444;color:#fff;}
+.big-btn:disabled{opacity:0.5;cursor:default;}
+
+/* FEEDBACK */
+.feedback-box{
+  display:none;border-radius:12px;padding:16px 18px;
+  margin-bottom:18px;font-size:14px;line-height:1.6;font-weight:500;
+}
+.feedback-box.show{display:block;}
+.feedback-box.correct{background:#dcfce7;color:#166534;border:1.5px solid #86efac;}
+.feedback-box.wrong{background:#fee2e2;color:#991b1b;border:1.5px solid #fca5a5;}
+
+.next-btn{
+  width:100%;padding:14px;background:#1d4ed8;color:#fff;
+  border:none;border-radius:12px;font-family:'Noto Sans KR',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;
+  transition:background 0.2s;display:none;margin-top:4px;
+}
+.next-btn:hover{background:#1e40af;}
+
+/* RESULT */
+.result-box{text-align:center;padding:20px 0;}
+.result-score{font-size:52px;font-weight:900;color:#1d4ed8;}
+.result-msg{font-size:15px;color:#374151;margin-top:10px;line-height:1.7;}
+.restart-btn{
+  margin-top:20px;padding:13px 36px;background:#1d4ed8;color:#fff;
+  border:none;border-radius:12px;font-family:'Noto Sans KR',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;
+}
+
+/* ── CHECKLIST TAB ── */
+.check-score-card{
+  background:#eff6ff;border-radius:14px;padding:18px 20px;
+  margin-bottom:20px;border:1.5px solid #bfdbfe;
+}
+.check-score-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.check-score-row span{font-size:14px;font-weight:600;color:#1d4ed8;}
+.check-score-num{font-size:22px;font-weight:900;color:#1d4ed8;}
+.check-msg{font-size:13px;color:#374151;margin-top:8px;min-height:18px;}
+
+.cl-item{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:14px 0;border-bottom:1px solid #f3f4f6;cursor:pointer;
+  user-select:none;
+}
+.cl-item:last-child{border-bottom:none;}
+.cl-box{
+  width:24px;height:24px;border-radius:7px;border:2px solid #d1d5db;
+  flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.cl-item.checked .cl-box{background:#22c55e;border-color:#22c55e;}
+.cl-chk{display:none;color:#fff;font-size:13px;font-weight:700;}
+.cl-item.checked .cl-chk{display:block;}
+.cl-text strong{font-size:14px;color:#111827;display:block;margin-bottom:3px;}
+.cl-text span{font-size:12px;color:#9ca3af;line-height:1.5;}
+.cl-item.checked .cl-text strong{color:#9ca3af;text-decoration:line-through;}
+
+/* ── PASSWORD TAB ── */
+.pw-wrap{position:relative;margin-bottom:12px;}
+.pw-wrap input{
+  width:100%;padding:14px 48px 14px 16px;
+  background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:12px;
+  font-size:16px;font-family:'Noto Sans KR',sans-serif;color:#111827;
+  outline:none;transition:border-color 0.2s;
+}
+.pw-wrap input:focus{border-color:#3b82f6;background:#fff;}
+.pw-eye{position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;font-size:18px;color:#9ca3af;}
+.str-bar{height:8px;background:#e5e7eb;border-radius:8px;overflow:hidden;margin-bottom:8px;}
+.str-fill{height:100%;border-radius:8px;width:0;transition:width 0.4s,background 0.4s;}
+.str-label{font-size:13px;color:#6b7280;margin-bottom:14px;min-height:18px;}
+.pw-rules{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
+.pw-rules li{display:flex;align-items:center;gap:8px;font-size:13px;color:#9ca3af;transition:color 0.2s;}
+.pw-rules li.ok{color:#16a34a;}
+.rule-dot{width:8px;height:8px;border-radius:50%;background:#e5e7eb;flex-shrink:0;transition:background 0.2s;}
+.pw-rules li.ok .rule-dot{background:#22c55e;}
+
+.danger-label{font-size:13px;color:#374151;font-weight:600;margin-bottom:10px;}
+.danger-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+.dtag{
+  background:#fff0f0;border:1.5px solid #fca5a5;color:#dc2626;
+  border-radius:8px;padding:5px 12px;font-size:13px;font-family:monospace;
+  cursor:pointer;transition:background 0.2s;font-weight:600;
+}
+.dtag:hover{background:#fee2e2;}
+
+.gen-btn{
+  width:100%;padding:13px;background:#1d4ed8;color:#fff;border:none;
+  border-radius:12px;font-size:15px;font-weight:700;
+  font-family:'Noto Sans KR',sans-serif;cursor:pointer;margin-bottom:12px;
+  transition:background 0.2s;
+}
+.gen-btn:hover{background:#1e40af;}
+.gen-result{
+  background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;
+  padding:14px 16px;display:flex;justify-content:space-between;align-items:center;
+  min-height:52px;
+}
+.gen-pw{font-family:monospace;font-size:16px;color:#166534;font-weight:700;word-break:break-all;}
+.copy-btn{background:none;border:none;cursor:pointer;font-size:20px;color:#6b7280;transition:color 0.2s;}
+.copy-btn:hover{color:#1d4ed8;}
+
+/* ── MATCH TAB ── */
+.match-legend{display:flex;gap:16px;margin-bottom:14px;font-size:12px;color:#6b7280;}
+.match-legend span{display:flex;align-items:center;gap:5px;}
+.leg-r{width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;}
+.leg-b{width:10px;height:10px;border-radius:50%;background:#3b82f6;display:inline-block;}
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.mc{
+  background:#f9fafb;border:2px solid #e5e7eb;border-radius:12px;
+  padding:14px 12px;font-size:13px;line-height:1.5;
+  cursor:pointer;transition:all 0.2s;min-height:68px;
+  display:flex;align-items:center;justify-content:center;text-align:center;font-weight:500;
+}
+.mc.threat{border-left:4px solid #ef4444;}
+.mc.solution{border-left:4px solid #3b82f6;}
+.mc.selected{border-color:#f59e0b;background:#fffbeb;}
+.mc.matched{border-color:#22c55e;background:#f0fdf4;color:#166534;pointer-events:none;font-weight:600;}
+.mc.shake{animation:shake 0.35s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.match-status{text-align:center;font-size:14px;color:#374151;min-height:22px;font-weight:500;}
+.match-reset{
+  width:100%;margin-top:12px;padding:11px;border-radius:10px;
+  border:1.5px solid #e5e7eb;background:#fff;color:#374151;
+  font-size:14px;font-weight:600;font-family:'Noto Sans KR',sans-serif;cursor:pointer;
+  transition:border-color 0.2s;
+}
+.match-reset:hover{border-color:#3b82f6;color:#1d4ed8;}
+
+/* ── PLEDGE TAB ── */
+.pledge-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+.pledge-list li{
+  display:flex;align-items:center;gap:12px;
+  background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:12px;
+  padding:14px 16px;font-size:14px;cursor:pointer;transition:all 0.2s;
+  user-select:none;font-weight:500;
+}
+.pledge-list li.active{border-color:#3b82f6;background:#eff6ff;color:#1d4ed8;}
+.pledge-chk{
+  width:24px;height:24px;border-radius:50%;border:2px solid #d1d5db;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;font-size:13px;font-weight:700;transition:all 0.2s;
+}
+.pledge-list li.active .pledge-chk{background:#3b82f6;border-color:#3b82f6;color:#fff;}
+
+.pledge-name-input{
+  width:100%;padding:13px 16px;background:#f9fafb;border:1.5px solid #e5e7eb;
+  border-radius:12px;font-size:15px;font-family:'Noto Sans KR',sans-serif;color:#111827;
+  outline:none;margin-bottom:14px;transition:border-color 0.2s;
+}
+.pledge-name-input:focus{border-color:#3b82f6;background:#fff;}
+
+.pledge-preview{
+  background:linear-gradient(135deg,#1d4ed8,#3b82f6);
+  border-radius:16px;padding:24px;color:#fff;text-align:center;
+  margin-bottom:16px;position:relative;overflow:hidden;
+}
+.pledge-preview::before{
+  content:'🔒';position:absolute;right:-10px;top:-14px;
+  font-size:80px;opacity:0.1;
+}
+.pp-label{font-size:11px;letter-spacing:2px;opacity:0.75;margin-bottom:8px;text-transform:uppercase;}
+.pp-name{font-size:22px;font-weight:900;margin-bottom:10px;min-height:30px;}
+.pp-body{font-size:13px;opacity:0.9;line-height:1.7;margin-bottom:14px;}
+.pp-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.pp-tag{background:rgba(255,255,255,0.2);border-radius:20px;padding:4px 12px;font-size:12px;}
+.pp-date{font-size:11px;opacity:0.65;margin-top:12px;}
+
+.share-btn{
+  width:100%;padding:14px;background:#22c55e;color:#fff;border:none;
+  border-radius:12px;font-family:'Noto Sans KR',sans-serif;font-size:15px;
+  font-weight:700;cursor:pointer;transition:background 0.2s;
+}
+.share-btn:hover{background:#16a34a;}
+.copy-ok{text-align:center;font-size:13px;color:#16a34a;margin-top:10px;min-height:18px;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:#1a1a2e;color:#fff;padding:11px 22px;border-radius:40px;
+  font-size:14px;font-weight:600;transition:transform 0.3s;z-index:999;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(0,0,0,0.2);
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+@media(max-width:480px){
+  .tab-btn{font-size:13px;padding:15px 8px;}
+  .tab-content{padding:20px 16px 24px;}
+  .big-btn{font-size:15px;padding:16px 8px;}
+  .scenario-card p{font-size:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>📷 HOMECAM SECURITY MODE</span>
+  <div class="topbar-btns">
+    <button class="topbar-btn tb-reset" onclick="resetAll()">↺ 새로 시작</button>
+    <button class="topbar-btn tb-full" onclick="toggleFull()">⛶ 전체 화면</button>
+  </div>
+</div>
+
+<div class="header">
+  <h1>📷 홈캠 보안 지킴이</h1>
+  <p>홈캠 해킹 위협을 직접 체험하고, 우리 집 카메라를 안전하게 지키세요</p>
+</div>
+
+<div class="main">
+  <div class="tab-container">
+    <div class="tab-header">
+      <button class="tab-btn active" onclick="switchTab(0)">🎯 OX 판단하기</button>
+      <button class="tab-btn" onclick="switchTab(1)">📋 보안 점검표</button>
+      <button class="tab-btn" onclick="switchTab(2)">🔐 비밀번호</button>
+      <button class="tab-btn" onclick="switchTab(3)">🃏 카드 맞추기</button>
+      <button class="tab-btn" onclick="switchTab(4)">📢 서약하기</button>
+    </div>
+
+    <!-- ═══ TAB 1: OX QUIZ ═══ -->
+    <div class="tab-content active" id="tab-0">
+      <div class="sec-title">
+        <h2>홈캠 보안 상황 판단하기</h2>
+        <p>제시되는 상황을 읽고, 안전한지 위험한지 판단해 보세요.</p>
+      </div>
+
+      <div id="quizMain">
+        <div class="progress-wrap">
+          <div class="progress-label" id="quizProgressLabel">진행도: 1 / 8</div>
+          <div class="progress-bar"><div class="progress-fill" id="quizProgressFill" style="width:12.5%"></div></div>
+        </div>
+
+        <div class="scenario-card">
+          <p id="quizQ"></p>
+        </div>
+
+        <div class="feedback-box" id="quizFeedback"></div>
+
+        <div class="big-btn-row" id="quizBtns">
+          <button class="big-btn btn-safe" onclick="answerQuiz(true)">✅ 안전해요</button>
+          <button class="big-btn btn-danger" onclick="answerQuiz(false)">🚨 위험해요! (STOP)</button>
+        </div>
+
+        <button class="next-btn" id="quizNext" onclick="nextQuiz()">다음 문제 →</button>
+      </div>
+
+      <div id="quizResult" style="display:none">
+        <div class="result-box">
+          <div class="result-score" id="quizFinalScore"></div>
+          <div class="result-msg" id="quizFinalMsg"></div>
+          <button class="restart-btn" onclick="restartQuiz()">🔄 다시 풀기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 2: CHECKLIST ═══ -->
+    <div class="tab-content" id="tab-1">
+      <div class="sec-title">
+        <h2>홈캠 보안 점검표</h2>
+        <p>우리 집 홈캠이 얼마나 안전한지 직접 확인해보세요.</p>
+      </div>
+
+      <div class="check-score-card">
+        <div class="check-score-row">
+          <span>보안 점수</span>
+          <span class="check-score-num" id="checkScoreNum">0 / 10</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="checkFill" style="width:0%"></div></div>
+        <div class="check-msg" id="checkMsg">항목을 체크하며 점수를 확인해보세요.</div>
+      </div>
+
+      <div id="checklistItems">
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>기본 비밀번호를 변경했다</strong><span>구매 직후 admin/1234 등 기본값을 반드시 바꿔야 해요.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>비밀번호가 8자 이상 + 특수문자 포함</strong><span>짧고 단순한 비밀번호는 수초 만에 해킹됩니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>펌웨어를 최신 버전으로 업데이트했다</strong><span>오래된 펌웨어에는 알려진 취약점이 존재합니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>2단계 인증(2FA)을 설정했다</strong><span>비밀번호가 유출되어도 2FA가 있으면 추가 방어가 됩니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>기본 포트(80, 8080)를 변경했다</strong><span>기본 포트는 자동화된 스캐너의 첫 번째 표적입니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>UPnP 기능을 비활성화했다</strong><span>UPnP는 외부 접근을 자동으로 허용할 수 있습니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>카메라가 꼭 필요한 위치에만 설치되어 있다</strong><span>침실·욕실 등 사생활 공간에는 절대 설치하지 않아야 해요.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>공유기 비밀번호도 변경되어 있다</strong><span>공유기가 뚫리면 연결된 모든 기기가 위험합니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>클라우드 저장 계정 보안을 강화했다</strong><span>영상이 저장되는 계정에도 강력한 비밀번호가 필요합니다.</span></div>
+        </div>
+        <div class="cl-item" onclick="toggleCheck(this)">
+          <div class="cl-box"><span class="cl-chk">✓</span></div>
+          <div class="cl-text"><strong>접속 로그를 주기적으로 확인한다</strong><span>모르는 IP가 접속했다면 즉시 비밀번호를 바꾸고 신고하세요.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 3: PASSWORD ═══ -->
+    <div class="tab-content" id="tab-2">
+      <div class="sec-title">
+        <h2>비밀번호 강도 체험</h2>
+        <p>내 비밀번호가 얼마나 안전한지 확인하고, 안전한 비밀번호를 만들어보세요.</p>
+      </div>
+
+      <div style="margin-top:20px;">
+        <div class="danger-label">🔎 내 비밀번호 테스트</div>
+        <div class="pw-wrap">
+          <input type="password" id="pwInput" placeholder="비밀번호를 입력하세요" oninput="checkPw(this.value)" autocomplete="off">
+          <button class="pw-eye" onclick="togglePwEye()">👁</button>
+        </div>
+        <div class="str-bar"><div class="str-fill" id="strFill"></div></div>
+        <div class="str-label" id="strLabel">비밀번호를 입력하면 강도를 분석합니다.</div>
+        <ul class="pw-rules">
+          <li id="pr1"><div class="rule-dot"></div>8자 이상</li>
+          <li id="pr2"><div class="rule-dot"></div>대문자 포함</li>
+          <li id="pr3"><div class="rule-dot"></div>소문자 포함</li>
+          <li id="pr4"><div class="rule-dot"></div>숫자 포함</li>
+          <li id="pr5"><div class="rule-dot"></div>특수문자 포함 (!@#$...)</li>
+        </ul>
+
+        <div class="danger-label">⚠️ 위험한 기본 비밀번호 — 클릭해서 테스트해보세요</div>
+        <div class="danger-tags">
+          <span class="dtag" onclick="setDanger(this)">admin</span>
+          <span class="dtag" onclick="setDanger(this)">1234</span>
+          <span class="dtag" onclick="setDanger(this)">0000</span>
+          <span class="dtag" onclick="setDanger(this)">password</span>
+          <span class="dtag" onclick="setDanger(this)">123456</span>
+          <span class="dtag" onclick="setDanger(this)">admin123</span>
+          <span class="dtag" onclick="setDanger(this)">ipcam</span>
+          <span class="dtag" onclick="setDanger(this)">111111</span>
+        </div>
+
+        <div class="danger-label">✨ 안전한 비밀번호 자동 생성</div>
+        <button class="gen-btn" onclick="genPw()">🎲 새 비밀번호 생성하기</button>
+        <div class="gen-result">
+          <span class="gen-pw" id="genPwText">버튼을 눌러 생성하세요</span>
+          <button class="copy-btn" onclick="copyGenPw()" title="복사">📋</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 4: CARD MATCH ═══ -->
+    <div class="tab-content" id="tab-3">
+      <div class="sec-title">
+        <h2>위협 & 예방법 카드 맞추기</h2>
+        <p>빨간 카드(위협)를 먼저, 파란 카드(예방법)를 다음에 선택해 짝을 맞추세요!</p>
+      </div>
+      <div style="margin-top:20px;">
+        <div class="match-legend">
+          <span><i class="leg-r"></i> 위협 유형</span>
+          <span><i class="leg-b"></i> 예방 방법</span>
+        </div>
+        <div class="match-grid" id="matchGrid"></div>
+        <div class="match-status" id="matchStatus">빨간 위협 카드를 먼저 선택하세요.</div>
+        <button class="match-reset" onclick="initMatch()">🔄 다시 섞기</button>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 5: PLEDGE ═══ -->
+    <div class="tab-content" id="tab-4">
+      <div class="sec-title">
+        <h2>보안 서약하기</h2>
+        <p>오늘 배운 내용을 실천하겠다고 서약하고 SNS에 공유해보세요!</p>
+      </div>
+      <div style="margin-top:20px;">
+        <ul class="pledge-list" id="pledgeList">
+          <li onclick="togglePledge(this)" data-text="비밀번호 즉시 변경">
+            <div class="pledge-chk"></div>🔑 오늘 바로 비밀번호를 바꾸겠습니다
+          </li>
+          <li onclick="togglePledge(this)" data-text="펌웨어 업데이트">
+            <div class="pledge-chk"></div>🔄 펌웨어를 최신으로 업데이트하겠습니다
+          </li>
+          <li onclick="togglePledge(this)" data-text="2단계 인증 설정">
+            <div class="pledge-chk"></div>🛡️ 2단계 인증을 설정하겠습니다
+          </li>
+          <li onclick="togglePledge(this)" data-text="주변에 알리기">
+            <div class="pledge-chk"></div>📣 가족·친구에게 홈캠 보안을 알리겠습니다
+          </li>
+          <li onclick="togglePledge(this)" data-text="정기 점검">
+            <div class="pledge-chk"></div>📅 분기마다 보안 점검을 하겠습니다
+          </li>
+        </ul>
+
+        <input class="pledge-name-input" id="pledgeName" type="text" placeholder="이름 또는 닉네임을 입력하세요" oninput="updatePledge()">
+
+        <div class="pledge-preview">
+          <div class="pp-label">🔒 홈캠 보안 서약서</div>
+          <div class="pp-name" id="ppName">이름을 입력해주세요</div>
+          <div class="pp-body">나는 홈캠 해킹 피해를 예방하고<br>디지털 보안 문화를 실천할 것을 서약합니다.</div>
+          <div class="pp-tags" id="ppTags"><span class="pp-tag" style="opacity:0.5">항목을 선택해주세요</span></div>
+          <div class="pp-date" id="ppDate"></div>
+        </div>
+
+        <button class="share-btn" onclick="downloadPledgeImage()" id="downloadBtn">🖼️ 서약서 이미지로 저장하기</button>
+        <div class="copy-ok" id="copyOk"></div>
+        <canvas id="pledgeCanvas" style="display:none"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── TAB SWITCH ──
+function switchTab(i){
+  document.querySelectorAll('.tab-btn').forEach((b,idx)=>b.classList.toggle('active',idx===i));
+  document.querySelectorAll('.tab-content').forEach((c,idx)=>c.classList.toggle('active',idx===i));
+}
+
+// ── RESET ALL ──
+function resetAll(){
+  location.reload();
+}
+
+// ── FULLSCREEN ──
+function toggleFull(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+}
+
+// ── TOAST ──
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ════ TAB 1: OX QUIZ ════
+const quizzes=[
+  {q:'"홈캠 구매 후 기본 비밀번호인 admin/1234를 그대로 사용 중이다."',safe:false,fb:'🚨 위험! 기본 비밀번호는 제조사 매뉴얼에 공개되어 있어 누구나 알 수 있습니다. 구매 즉시 반드시 변경해야 합니다.'},
+  {q:'"홈캠 펌웨어를 최신 버전으로 업데이트하고 사용하고 있다."',safe:true,fb:'✅ 안전! 최신 펌웨어는 알려진 보안 취약점을 패치합니다. 정기적인 업데이트는 필수예요.'},
+  {q:'"편의를 위해 홈캠의 UPnP 기능을 활성화해 두었다."',safe:false,fb:'🚨 위험! UPnP는 외부 접근을 자동으로 허용할 수 있어 해커의 통로가 될 수 있습니다. 비활성화하세요.'},
+  {q:'"잠을 자면서도 항상 볼 수 있게 침실에 홈캠을 설치했다."',safe:false,fb:'🚨 위험! 침실·욕실 등 사생활 공간에 홈캠 설치는 법적으로 엄격히 제한되며 해킹 시 심각한 피해가 발생합니다.'},
+  {q:'"2단계 인증(2FA)을 설정해 비밀번호 외에 추가 인증을 사용한다."',safe:true,fb:'✅ 안전! 2FA가 있으면 비밀번호가 유출되어도 계정을 보호할 수 있어요.'},
+  {q:'"홈캠 접속 포트를 기본값(80, 8080)에서 다른 포트로 변경했다."',safe:true,fb:'✅ 안전! 기본 포트는 자동화 스캐너의 주요 표적입니다. 포트 변경은 좋은 보안 습관입니다.'},
+  {q:'"공유기 비밀번호를 구매한 그대로 변경 없이 사용하고 있다."',safe:false,fb:'🚨 위험! 공유기가 해킹되면 연결된 홈캠 포함 모든 기기가 위험에 노출됩니다.'},
+  {q:'"주기적으로 홈캠 접속 로그를 확인해 낯선 접속이 없는지 살펴본다."',safe:true,fb:'✅ 안전! 로그 확인은 이상 접근을 조기에 발견하는 최선의 방법입니다.'},
+];
+let qIdx=0,qScore=0,qAnswered=false;
+
+function renderQuiz(){
+  const q=quizzes[qIdx];
+  document.getElementById('quizProgressLabel').textContent=`진행도: ${qIdx+1} / ${quizzes.length}`;
+  document.getElementById('quizProgressFill').style.width=((qIdx+1)/quizzes.length*100)+'%';
+  document.getElementById('quizQ').textContent=q.q;
+  document.getElementById('quizFeedback').className='feedback-box';
+  document.getElementById('quizFeedback').textContent='';
+  document.getElementById('quizNext').style.display='none';
+  document.querySelectorAll('.big-btn').forEach(b=>{b.disabled=false;b.style.opacity='1';});
+  qAnswered=false;
+}
+function answerQuiz(isSafe){
+  if(qAnswered)return;
+  qAnswered=true;
+  const q=quizzes[qIdx];
+  const correct=isSafe===q.safe;
+  if(correct)qScore++;
+  const fb=document.getElementById('quizFeedback');
+  fb.textContent=q.fb;
+  fb.className='feedback-box show '+(correct?'correct':'wrong');
+  document.querySelectorAll('.big-btn').forEach(b=>b.disabled=true);
+  document.getElementById('quizNext').style.display='block';
+  document.getElementById('quizNext').textContent=qIdx<quizzes.length-1?'다음 문제 →':'결과 보기';
+}
+function nextQuiz(){
+  qIdx++;
+  if(qIdx>=quizzes.length){
+    document.getElementById('quizMain').style.display='none';
+    document.getElementById('quizResult').style.display='block';
+    document.getElementById('quizFinalScore').textContent=qScore+' / '+quizzes.length;
+    const pct=Math.round(qScore/quizzes.length*100);
+    document.getElementById('quizFinalMsg').textContent=
+      pct>=88?'🎉 홈캠 보안 전문가! 주변 친구들에게도 알려주세요.':
+      pct>=63?'😊 꽤 잘 알고 있어요! 틀린 문제를 복습해봐요.':
+      '📚 조금 더 공부가 필요해요. 다시 도전해봐요!';
+  } else { renderQuiz(); }
+}
+function restartQuiz(){
+  qIdx=0;qScore=0;
+  document.getElementById('quizMain').style.display='block';
+  document.getElementById('quizResult').style.display='none';
+  renderQuiz();
+}
+renderQuiz();
+
+// ════ TAB 2: CHECKLIST ════
+function toggleCheck(el){
+  el.classList.toggle('checked');
+  const total=document.querySelectorAll('.cl-item').length;
+  const done=document.querySelectorAll('.cl-item.checked').length;
+  const pct=Math.round(done/total*100);
+  document.getElementById('checkScoreNum').textContent=done+' / '+total;
+  document.getElementById('checkFill').style.width=pct+'%';
+  const msgs=['항목을 체크하며 점수를 확인해보세요.',
+    '😰 매우 취약! 지금 당장 보안 조치가 필요합니다.',
+    '😟 여러 취약점이 있어요. 하나씩 개선해보세요.',
+    '😐 절반 이상! 나머지 항목도 확인해보세요.',
+    '🙂 거의 다 왔어요! 한 항목만 더!',
+    '🎉 완벽! 당신의 홈캠은 매우 안전합니다!'];
+  const idx=done===0?0:done<=2?1:done<=5?2:done<=7?3:done<=9?4:5;
+  document.getElementById('checkMsg').textContent=msgs[idx];
+}
+
+// ════ TAB 3: PASSWORD ════
+function togglePwEye(){
+  const i=document.getElementById('pwInput');
+  i.type=i.type==='password'?'text':'password';
+}
+function setDanger(el){
+  const i=document.getElementById('pwInput');
+  i.type='text'; i.value=el.textContent; checkPw(el.textContent);
+}
+function checkPw(pw){
+  const rules=[
+    {id:'pr1',test:pw.length>=8},
+    {id:'pr2',test:/[A-Z]/.test(pw)},
+    {id:'pr3',test:/[a-z]/.test(pw)},
+    {id:'pr4',test:/[0-9]/.test(pw)},
+    {id:'pr5',test:/[!@#$%^&*()\-_=+\[\]{};':",.<>/?]/.test(pw)},
+  ];
+  let score=0;
+  rules.forEach(r=>{
+    const el=document.getElementById(r.id);
+    el.classList.toggle('ok',r.test);
+    if(r.test)score++;
+  });
+  const fill=document.getElementById('strFill');
+  const label=document.getElementById('strLabel');
+  const pct=pw.length===0?0:Math.round(score/5*100);
+  fill.style.width=pct+'%';
+  if(!pw){fill.style.background='';label.textContent='비밀번호를 입력하면 강도를 분석합니다.';return;}
+  const levels=[
+    [1,'#ef4444','😰 매우 위험 — 즉시 변경하세요!'],
+    [2,'#f97316','😟 위험 — 더 복잡하게 만드세요.'],
+    [3,'#eab308','😐 보통 — 조금 더 강화할 수 있어요.'],
+    [4,'#3b82f6','🙂 양호 — 특수문자를 추가하면 완벽!'],
+    [5,'#22c55e','✅ 매우 안전한 비밀번호입니다!'],
+  ];
+  const lv=levels[score-1]||levels[0];
+  fill.style.background=lv[1];
+  label.textContent=lv[2];
+}
+function genPw(){
+  const u='ABCDEFGHJKLMNPQRSTUVWXYZ',l='abcdefghjkmnpqrstuvwxyz',n='23456789',s='!@#$%&*';
+  const all=u+l+n+s;
+  let pw=u[~~(Math.random()*u.length)]+l[~~(Math.random()*l.length)]+n[~~(Math.random()*n.length)]+s[~~(Math.random()*s.length)];
+  for(let i=0;i<8;i++)pw+=all[~~(Math.random()*all.length)];
+  pw=pw.split('').sort(()=>Math.random()-0.5).join('');
+  const el=document.getElementById('genPwText');
+  el.textContent=pw; el.style.color='#166534';
+}
+function copyGenPw(){
+  const pw=document.getElementById('genPwText').textContent;
+  if(pw==='버튼을 눌러 생성하세요'){toast('먼저 비밀번호를 생성하세요!');return;}
+  navigator.clipboard.writeText(pw).then(()=>toast('✅ 복사됐어요! 안전한 곳에 저장하세요.'));
+}
+
+// ════ TAB 4: CARD MATCH ════
+const pairs=[
+  {t:'기본 비밀번호 미변경',s:'구매 즉시 비밀번호 변경'},
+  {t:'펌웨어 미업데이트',s:'정기적 펌웨어 업데이트'},
+  {t:'UPnP 활성화',s:'UPnP 기능 비활성화'},
+  {t:'기본 포트 그대로 사용',s:'포트 번호 변경'},
+  {t:'2FA 미설정',s:'2단계 인증 활성화'},
+  {t:'공유기 보안 미흡',s:'공유기 비밀번호 변경'},
+];
+let mSel=null,mDone=0;
+function initMatch(){
+  mSel=null;mDone=0;
+  document.getElementById('matchStatus').textContent='빨간 위협 카드를 먼저 선택하세요.';
+  const p=pairs.slice(0,4);
+  const cards=[...p.map((x,i)=>({text:x.t,type:'threat',id:i})),...p.map((x,i)=>({text:x.s,type:'solution',id:i}))].sort(()=>Math.random()-0.5);
+  const grid=document.getElementById('matchGrid');
+  grid.innerHTML='';
+  cards.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='mc '+c.type; d.textContent=c.text;
+    d.dataset.type=c.type; d.dataset.id=c.id;
+    d.onclick=()=>selectCard(d);
+    grid.appendChild(d);
+  });
+}
+function selectCard(el){
+  if(el.classList.contains('matched'))return;
+  if(!mSel){
+    if(el.dataset.type!=='threat'){toast('⚠️ 빨간 위협 카드를 먼저 선택하세요!');return;}
+    mSel=el; el.classList.add('selected');
+    document.getElementById('matchStatus').textContent='이제 파란 예방 카드를 선택하세요!';
+  } else {
+    if(el===mSel){el.classList.remove('selected');mSel=null;document.getElementById('matchStatus').textContent='빨간 위협 카드를 먼저 선택하세요.';return;}
+    if(el.dataset.type!=='solution'){toast('⚠️ 파란 예방 카드를 선택하세요!');return;}
+    if(mSel.dataset.id===el.dataset.id){
+      mSel.classList.remove('selected');
+      mSel.classList.add('matched'); el.classList.add('matched');
+      mDone++; mSel=null;
+      const total=document.querySelectorAll('.mc.threat').length;
+      document.getElementById('matchStatus').textContent=mDone>=total?'🎉 모두 맞췄습니다!':'✅ 정답! ('+mDone+'/'+total+' 완료)';
+    } else {
+      mSel.classList.remove('selected');
+      [mSel,el].forEach(c=>{c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),400);});
+      mSel=null;
+      document.getElementById('matchStatus').textContent='❌ 틀렸어요! 다시 시도하세요.';
+    }
+  }
+}
+initMatch();
+
+// ════ TAB 5: PLEDGE ════
+function togglePledge(el){
+  el.classList.toggle('active');
+  const chk=el.querySelector('.pledge-chk');
+  chk.textContent=el.classList.contains('active')?'✓':'';
+  updatePledge();
+}
+function updatePledge(){
+  const name=document.getElementById('pledgeName').value.trim()||'이름을 입력해주세요';
+  document.getElementById('ppName').textContent=name;
+  const items=[...document.querySelectorAll('#pledgeList li.active')].map(l=>l.dataset.text);
+  const tags=document.getElementById('ppTags');
+  tags.innerHTML=items.length?items.map(t=>`<span class="pp-tag">${t}</span>`).join(''):'<span class="pp-tag" style="opacity:0.5">항목을 선택해주세요</span>';
+  const now=new Date();
+  document.getElementById('ppDate').textContent=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
+}
+function downloadPledgeImage(){
+  const name=document.getElementById('pledgeName').value.trim();
+  if(!name){toast('이름을 먼저 입력하세요!');return;}
+  const items=[...document.querySelectorAll('#pledgeList li.active')].map(l=>l.dataset.text);
+  if(!items.length){toast('실천 항목을 선택하세요!');return;}
+
+  const btn=document.getElementById('downloadBtn');
+  btn.textContent='⏳ 이미지 생성 중...';
+  btn.disabled=true;
+
+  const W=800, H=520+items.length*52;
+  const canvas=document.getElementById('pledgeCanvas');
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  // 배경 그라디언트
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#1d4ed8'); bg.addColorStop(1,'#3b82f6');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // 카드 흰 영역
+  const pad=48, cardY=80, cardH=H-160;
+  ctx.fillStyle='rgba(255,255,255,0.10)';
+  roundRect(ctx,pad,cardY,W-pad*2,cardH,24); ctx.fill();
+
+  // 테두리
+  ctx.strokeStyle='rgba(255,255,255,0.25)'; ctx.lineWidth=1.5;
+  roundRect(ctx,pad,cardY,W-pad*2,cardH,24); ctx.stroke();
+
+  // 자물쇠 워터마크
+  ctx.font='160px serif'; ctx.fillStyle='rgba(255,255,255,0.06)';
+  ctx.textAlign='right'; ctx.fillText('🔒',W-40,H-30);
+
+  // 상단 레이블
+  ctx.font='600 13px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.70)';
+  ctx.textAlign='center';
+  ctx.letterSpacing='3px';
+  ctx.fillText('📷  홈캠 보안 서약서', W/2, cardY+52);
+  ctx.letterSpacing='0px';
+
+  // 구분선
+  ctx.strokeStyle='rgba(255,255,255,0.20)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad+40,cardY+66); ctx.lineTo(W-pad-40,cardY+66); ctx.stroke();
+
+  // 이름
+  ctx.font='900 36px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='#ffffff';
+  ctx.fillText(name, W/2, cardY+116);
+
+  // 본문
+  ctx.font='400 16px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.fillText('나는 홈캠 해킹 피해를 예방하고', W/2, cardY+158);
+  ctx.fillText('디지털 보안 문화를 실천할 것을 서약합니다.', W/2, cardY+182);
+
+  // 구분선2
+  ctx.strokeStyle='rgba(255,255,255,0.15)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad+40,cardY+202); ctx.lineTo(W-pad-40,cardY+202); ctx.stroke();
+
+  // 실천 항목 태그
+  ctx.font='700 15px "Noto Sans KR",sans-serif';
+  let tagX=pad+60, tagY=cardY+240;
+  const tagH=34, tagPadX=18, tagGap=10;
+  items.forEach((item,i)=>{
+    const tw=ctx.measureText(item).width+tagPadX*2+10;
+    if(tagX+tw>W-pad-60){tagX=pad+60;tagY+=tagH+tagGap;}
+    // 태그 배경
+    ctx.fillStyle='rgba(255,255,255,0.18)';
+    roundRect(ctx,tagX,tagY-22,tw,tagH,tagH/2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.30)'; ctx.lineWidth=1;
+    roundRect(ctx,tagX,tagY-22,tw,tagH,tagH/2); ctx.stroke();
+    // 태그 텍스트
+    ctx.fillStyle='#ffffff'; ctx.textAlign='left';
+    ctx.fillText('✓ '+item, tagX+tagPadX, tagY);
+    tagX+=tw+tagGap;
+  });
+
+  // 하단 날짜 + 해시태그
+  const now=new Date();
+  const dateStr=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
+  ctx.textAlign='center';
+  ctx.font='400 13px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.55)';
+  ctx.fillText(dateStr, W/2, H-88);
+  ctx.font='600 13px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.45)';
+  ctx.fillText('#홈캠보안  #개인정보보호  #디지털보안', W/2, H-66);
+
+  // 하단 브랜드 바
+  ctx.fillStyle='rgba(0,0,0,0.25)';
+  ctx.fillRect(0,H-44,W,44);
+  ctx.font='600 12px "Noto Sans KR",sans-serif';
+  ctx.fillStyle='rgba(255,255,255,0.6)';
+  ctx.textAlign='center';
+  ctx.fillText('📷 홈캠 보안 지킴이 캠페인', W/2, H-16);
+
+  // 다운로드
+  setTimeout(()=>{
+    const link=document.createElement('a');
+    link.download=`홈캠보안서약서_${name}_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.png`;
+    link.href=canvas.toDataURL('image/png');
+    link.click();
+    btn.textContent='🖼️ 서약서 이미지로 저장하기';
+    btn.disabled=false;
+    document.getElementById('copyOk').textContent='✅ 이미지가 저장됐어요! SNS에 공유해 캠페인을 알려주세요 💙';
+    toast('🖼️ 서약서 이미지가 저장됐어요!');
+  },100);
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+updatePledge();
+</script>
+</body>
+</html>
